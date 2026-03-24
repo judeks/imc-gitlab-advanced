@@ -1,0 +1,12 @@
+debug: 
+  stage: .pre
+  script:
+    - env
+  rules:
+    - if: "$DEBUG == 'true' || $CI_COMMIT_BRANCH == 'develop'"
+      when: on_success
+    - when: never
+
+.setup-ssh:
+  before_script:
+    - chmod 400 $PROD_SERVER_SSH_KEY

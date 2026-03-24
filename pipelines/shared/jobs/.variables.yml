@@ -1,0 +1,37 @@
+variables:
+    NODE_VERSION: 21
+    PROJECT_LOCATION: /opt/applications/imc
+    PROJECT_GROUP: kouessi
+    PROJECT_NAME: front-imc
+    PROJECT_VERSION: latest
+    PROJECT_NETWORK: imc-network
+    ENVIRONMENT: prod
+    SERVER_SSH_KEY: ""
+    SERVER_SSH_PORT: ""
+    SERVER_USERNAME: ""
+    SERVER_ADDRESS: ""
+  
+stages:
+  - build
+  - test
+  - package
+  - deploy
+
+workflow:
+  name: 'Deploiement de la branch $CI_COMMIT_BRANCH et $CI_PROJECT_TITLE'
+  rules:
+    #### DEV RULES #####
+    - if: '$ENVIRONMENT == "development" || $ENVIRONMENT == "dev"'
+      variables:
+        SERVER_SSH_KEY: $PROD_SERVER_SSH_KEY
+        SERVER_SSH_PORT: $PROD_SERVER_SSH_PORT
+        SERVER_USERNAME: $PROD_SERVER_USERNAME
+        SERVER_ADDRESS: $PROD_SERVER_ADDRESS
+      
+    #### PROD RULES #####
+    - if: '$ENVIRONMENT == "production" || $ENVIRONMENT == "prod"'
+      variables:
+        SERVER_SSH_KEY: $PROD_SERVER_SSH_KEY
+        SERVER_SSH_PORT: $PROD_SERVER_SSH_PORT
+        SERVER_USERNAME: $PROD_SERVER_USERNAME
+        SERVER_ADDRESS: $PROD_SERVER_ADDRESS

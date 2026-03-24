@@ -1,0 +1,8 @@
+.default-node:
+  image: node:$NODE_VERSION
+  script:
+     - echo "Execution du job avec node $NODE_VERSION"
+.default-java:
+  image: java:$JAVA_VERSION
+  script:
+     - echo "Execution du job avec java JAVA_VERSION"

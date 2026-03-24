@@ -1,0 +1,33 @@
+include:
+    - project: devops345946/gitlab-advanced/pipelines/shared
+      file:
+        - jobs/.actions.yml
+        - jobs/.variables.yml
+
+deploy dev:
+  stage: deploy
+  before_script:
+    - !reference [.setup-ssh, before_script]
+  script:
+   - ssh -o StrictHostKeyChecking=no -i $SERVER_SSH_KEY -p $SERVER_SSH_PORT $SERVER_USERNAME@$SERVER_ADDRESS "mkdir -p $PROJECT_LOCATION/$PROJECT_NAME"
+   - scp -o StrictHostKeyChecking=no -i $SERVER_SSH_KEY -P $SERVER_SSH_PORT compose.yml $SERVER_USERNAME@$SERVER_ADDRESS:/$PROJECT_LOCATION/$PROJECT_NAME/compose.yml
+   - ssh -o StrictHostKeyChecking=no -i $SERVER_SSH_KEY -p $SERVER_SSH_PORT $SERVER_USERNAME@$SERVER_ADDRESS "docker network inspect $PROJECT_NETWORK > /dev/null 2>&1 || docker network create $PROJECT_NETWORK"
+   - ssh -o StrictHostKeyChecking=no -i $SERVER_SSH_KEY -p $SERVER_SSH_PORT $SERVER_USERNAME@$SERVER_ADDRESS "docker compose -f $PROJECT_LOCATION/$PROJECT_NAME/compose.yml down && docker compose -f $PROJECT_LOCATION/$PROJECT_NAME/compose.yml up -d"
+  rules:
+    - if: "$ENVIRONMENT == 'development' || $ENVIRONMENT == 'dev'"
+      when: on_success
+    - when: never
+
+deploy prod:
+  stage: deploy
+  before_script:
+   - !reference [.setup-ssh, before_script]
+  script:
+   - ssh -o StrictHostKeyChecking=no -i $SERVER_SSH_KEY -p $SERVER_SSH_PORT $SERVER_USERNAME@$SERVER_ADDRESS "mkdir -p $PROJECT_LOCATION/$PROJECT_NAME"
+   - scp -o StrictHostKeyChecking=no -i $SERVER_SSH_KEY -P $SERVER_SSH_PORT compose.yml $SERVER_USERNAME@$SERVER_ADDRESS:/$PROJECT_LOCATION/$PROJECT_NAME/compose.yml
+   - ssh -o StrictHostKeyChecking=no -i $SERVER_SSH_KEY -p $SERVER_SSH_PORT $SERVER_USERNAME@$SERVER_ADDRESS "docker network inspect $PROJECT_NETWORK > /dev/null 2>&1 || docker network create $PROJECT_NETWORK"
+   - ssh -o StrictHostKeyChecking=no -i $SERVER_SSH_KEY -p $SERVER_SSH_PORT $SERVER_USERNAME@$SERVER_ADDRESS "docker compose -f $PROJECT_LOCATION/$PROJECT_NAME/compose.yml down && docker compose -f $PROJECT_LOCATION/$PROJECT_NAME/compose.yml up -d"
+  rules:
+    - if: "$CI_COMMIT_BRANCH == 'main'  && ($ENVIRONMENT == 'production' || $ENVIRONMENT == 'prod')"
+      when: manual
+    - when: never

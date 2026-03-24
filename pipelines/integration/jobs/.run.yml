@@ -1,0 +1,33 @@
+
+include:
+  - project: devops345946/gitlab-advanced/pipelines/shared
+    file:
+      - jobs/.variables.yml
+      - jobs/.actions.yml
+      - jobs/.images.yml
+  - project: devops345946/gitlab-advanced/pipelines/integration
+    file:
+      - jobs/.build-front.yml
+
+build image:
+  image: docker:29.0.1
+  services:
+    - docker:29.0.1-dind
+  stage: package
+  before_script:
+    - docker login -u $REGISTRY_USERNAME -p $REGISTRY_PASSWORD
+  script:
+    - docker build -t $PROJECT_GROUP/$PROJECT_NAME:$PROJECT_VERSION .
+    - docker push $PROJECT_GROUP/$PROJECT_NAME:$PROJECT_VERSION
+  after_script:
+    - docker images 
+  
+run applications:
+  stage: deploy
+  variables:
+    ENVIRONMENT: $ENVIRONMENT
+  trigger:
+    include:
+    - project: devops345946/gitlab-advanced/pipelines/deployment
+      file:
+        - jobs/.deploy-$TYPE.yml

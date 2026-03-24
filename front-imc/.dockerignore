@@ -1,0 +1,6 @@
+#ignore all files
+*
+#keep dist folder
+!/dist
+#keep Dockerfile
+!Dockerfile

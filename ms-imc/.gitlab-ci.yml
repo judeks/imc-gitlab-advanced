@@ -1,0 +1,67 @@
+variables:
+    PROJECT_LOCATION: /opt/applications/imc
+    PROJECT_GROUP: kouessi
+    PROJECT_NAME: ms-imc
+    PROJECT_VERSION: latest
+    PROJECT_NETWORK: imc-network
+
+stages:
+  - build
+  - test
+  - package
+  - deploy
+
+
+debug: 
+  stage: .pre
+  script:
+    - env
+
+build jar:
+  image: maven:3.9.6-eclipse-temurin-21
+  stage: build
+  script:
+    - ./mvnw -Dmaven.test.skip=true clean compile package
+  artifacts:
+    paths:
+      - target/ms-imc-*.jar
+    expire_in: "30 days"
+
+build image:
+  image: docker:29.0.1
+  services:
+    - docker:29.0.1-dind
+  stage: package
+  before_script:
+    - docker login -u $REGISTRY_USERNAME -p $REGISTRY_PASSWORD
+  script:
+    - docker build -t $PROJECT_GROUP/$PROJECT_NAME:$PROJECT_VERSION .
+    - docker push $PROJECT_GROUP/$PROJECT_NAME:$PROJECT_VERSION
+  after_script:
+    - docker images 
+
+test:
+  stage: test
+  script:
+    - ls -al
+
+package:
+  stage: package
+  script:
+    - echo "Packaging the application..."
+
+
+deploy:
+  stage: deploy
+  before_script:
+    - chmod 400 $PROD_SERVER_SSH_KEY
+  script:
+    - ssh -o StrictHostKeyChecking=no -i $PROD_SERVER_SSH_KEY -p $PROD_SERVER_SSH_PORT $PROD_SERVER_USERNAME@$PROD_SERVER_ADDRESS "mkdir -p $PROJECT_LOCATION/$PROJECT_NAME"
+    - scp -o StrictHostKeyChecking=no -i $PROD_SERVER_SSH_KEY -P $PROD_SERVER_SSH_PORT compose.yml $PROD_SERVER_USERNAME@$PROD_SERVER_ADDRESS:$PROJECT_LOCATION/$PROJECT_NAME/compose.yml
+    - echo "MONGO_INITDB_ROOT_USERNAME=$MONGO_INITDB_ROOT_USERNAME" > .env
+    - echo "MONGO_INITDB_ROOT_PASSWORD=$MONGO_INITDB_ROOT_PASSWORD" >> .env
+    - echo "MONGO_EXPRESS_PORT=$MONGO_EXPRESS_PORT" >> .env
+    - scp -o StrictHostKeyChecking=no -i $PROD_SERVER_SSH_KEY -P $PROD_SERVER_SSH_PORT .env $PROD_SERVER_USERNAME@$PROD_SERVER_ADDRESS:$PROJECT_LOCATION/$PROJECT_NAME/.env
+    - rm .env
+    - ssh -o StrictHostKeyChecking=no -i $PROD_SERVER_SSH_KEY -p $PROD_SERVER_SSH_PORT $PROD_SERVER_USERNAME@$PROD_SERVER_ADDRESS "docker network inspect $PROJECT_NETWORK > /dev/null 2>&1 || docker network create $PROJECT_NETWORK"
+    - ssh -o StrictHostKeyChecking=no -i $PROD_SERVER_SSH_KEY -p $PROD_SERVER_SSH_PORT $PROD_SERVER_USERNAME@$PROD_SERVER_ADDRESS "docker compose -f $PROJECT_LOCATION/$PROJECT_NAME/compose.yml down && docker compose -f $PROJECT_LOCATION/$PROJECT_NAME/compose.yml up -d"

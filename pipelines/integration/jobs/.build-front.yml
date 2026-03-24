@@ -1,0 +1,27 @@
+build-front:
+  extends: .default-node
+  stage: build
+  before_script:
+    - npm ci
+  script:
+    - npm run build
+  artifacts:
+    paths:
+      - dist/
+    expire_in: "30 days"
+  rules:
+    - if: "$PROJECT_TYPE == 'node'"
+      when: always
+    - when: never
+
+
+.test:
+  stage: test
+  script:
+    - ls -al
+
+
+.package:
+  stage: package
+  script:
+    - echo "Packaging the application..."

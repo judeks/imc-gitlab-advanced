@@ -1,0 +1,7 @@
+spring:
+  application:
+    name: ms-imc
+  data:
+    mongodb:
+      database: ${spring.application.name}
+      host: localhost:27017

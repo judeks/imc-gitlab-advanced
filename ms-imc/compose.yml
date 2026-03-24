@@ -1,0 +1,17 @@
+services:
+  ms-imc:
+    image: kouessi/ms-imc:latest
+    container_name: ms-imc
+    ports:
+      - 8080:8080
+    restart: always
+    environment:
+      #- spring.data.mongodb.host=${DB_HOST}
+      - spring.data.mongodb.uri=mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongo:27017/ms-imc?authSource=admin
+    networks:
+      - imc-network
+
+networks:
+  imc-network:
+     name: imc-network
+     external: true

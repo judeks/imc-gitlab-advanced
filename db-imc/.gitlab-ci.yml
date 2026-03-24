@@ -1,0 +1,38 @@
+variables:
+    PROJECT_LOCATION: /opt/applications/imc
+    PROJECT_GROUP: kouessi
+    PROJECT_NAME: db-imc
+    PROJECT_NETWORK: imc-network
+    PROJECT_VERSION: latest
+
+stages:
+  - build image
+  - deploy
+  - test
+ 
+debug:
+  stage: .pre
+  script:
+    - env 
+
+.test:
+  stage: test
+  script:
+    - ls -al
+
+deploy:
+  stage: deploy
+  before_script:
+    - chmod 400 $PROD_SERVER_SSH_KEY
+  script:
+    - ssh -o StrictHostKeyChecking=no -i $PROD_SERVER_SSH_KEY -p $PROD_SERVER_SSH_PORT $PROD_SERVER_USERNAME@$PROD_SERVER_ADDRESS "mkdir -p $PROJECT_LOCATION/$PROJECT_NAME"
+    - scp -o StrictHostKeyChecking=no -i $PROD_SERVER_SSH_KEY -P $PROD_SERVER_SSH_PORT compose.yml $PROD_SERVER_USERNAME@$PROD_SERVER_ADDRESS:$PROJECT_LOCATION/$PROJECT_NAME/compose.yml
+    - echo "MONGO_INITDB_ROOT_USERNAME=$MONGO_INITDB_ROOT_USERNAME" > .env
+    - echo "MONGO_INITDB_ROOT_PASSWORD=$MONGO_INITDB_ROOT_PASSWORD" >> .env
+    - echo "MONGO_EXPRESS_PORT=$MONGO_EXPRESS_PORT" >> .env
+    - scp -o StrictHostKeyChecking=no -i $PROD_SERVER_SSH_KEY -P $PROD_SERVER_SSH_PORT .env $PROD_SERVER_USERNAME@$PROD_SERVER_ADDRESS:$PROJECT_LOCATION/$PROJECT_NAME/.env
+    - rm .env
+    - ssh -o StrictHostKeyChecking=no -i $PROD_SERVER_SSH_KEY -p $PROD_SERVER_SSH_PORT $PROD_SERVER_USERNAME@$PROD_SERVER_ADDRESS "docker network inspect imc-network > /dev/null 2>&1 || docker network create $PROJECT_NETWORK"
+    - ssh -o StrictHostKeyChecking=no -i $PROD_SERVER_SSH_KEY -p $PROD_SERVER_SSH_PORT $PROD_SERVER_USERNAME@$PROD_SERVER_ADDRESS "docker compose -f $PROJECT_LOCATION/$PROJECT_NAME/compose.yml down && docker compose -f $PROJECT_LOCATION/$PROJECT_NAME/compose.yml up -d"
+ 
+

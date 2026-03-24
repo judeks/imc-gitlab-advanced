@@ -1,0 +1,16 @@
+include:
+  - project: devops345946/gitlab-advanced/pipelines/integration
+    file:
+      - jobs/.run.yml
+
+variables:
+  PROJECT_TYPE: node
+  TYPE: front
+  NAME: front-imc
+
+
+
+
+
+
+

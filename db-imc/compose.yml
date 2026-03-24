@@ -1,0 +1,35 @@
+services:
+  mongo:
+    image: mongo:4.4.29
+    container_name: mongo
+    restart: unless-stopped
+    networks:
+      - imc-network
+    ports:
+      - "27017:27017"
+    volumes:
+      - ./data:/etc/mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
+
+  ihm-db-imc:
+    image: mongo-express:1.0.2-20-alpine3.19
+    container_name: ihm-db-imc 
+    restart: unless-stopped
+    networks:
+      - imc-network
+    ports:
+      - "${MONGO_EXPRESS_PORT}:${MONGO_EXPRESS_PORT}"
+    environment:
+      ME_CONFIG_MONGODB_SERVER: mongo
+      ME_CONFIG_MONGODB_ADMINUSERNAME:  ${MONGO_INITDB_ROOT_USERNAME}
+      ME_CONFIG_MONGODB_ADMINPASSWORD:  ${MONGO_INITDB_ROOT_PASSWORD}
+      ME_CONFIG_MONGODB_AUTH_DATABASE: admin
+    depends_on:
+      - mongo
+
+networks:
+  imc-network:
+    name: imc-network
+    external: true
